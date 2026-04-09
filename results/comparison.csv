@@ -1,0 +1,7 @@
+train_loss,val_acc,Model
+0.37113130440935493,96.5,Vision Transformer
+0.11744161628652364,98.5,Vision Transformer
+0.05702716446015984,99.0,Vision Transformer
+0.5926982190459966,85.0,ResNet-50 (Baseline)
+0.5067189567442983,96.5,ResNet-50 (Baseline)
+0.42792251985520124,96.5,ResNet-50 (Baseline)

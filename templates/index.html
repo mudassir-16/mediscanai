@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediScan AI | Rare Disease Detection</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏥</text></svg>">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
+            --secondary: #6366f1;
+            --accent: #f43f5e;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --background: #0f172a;
+            --surface: rgba(30, 41, 59, 0.7);
+            --surface-hover: rgba(30, 41, 59, 1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(226, 232, 240, 0.1);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body.light-mode {
+            --background: #f8fafc;
+            --surface: rgba(255, 255, 255, 0.8);
+            --surface-hover: rgba(255, 255, 255, 1);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: rgba(15, 23, 42, 0.1);
+            --glass-bg: rgba(15, 23, 42, 0.03);
+            --glass-border: rgba(15, 23, 42, 0.1);
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.1) 0%, transparent 50%);
+        }
+
+        body.light-mode header {
+            background: rgba(255, 255, 255, 0.8);
+            border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+        }
+
+        body.light-mode .hero h1 {
+            background: linear-gradient(to right, #0f172a, #334155);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        body.light-mode .feature-card {
+            background: rgba(255, 255, 255, 0.6);
+            border-color: rgba(15, 23, 42, 0.05);
+        }
+
+        body.light-mode .model-selector {
+            background: rgba(15, 23, 42, 0.05);
+        }
+
+        body.light-mode .model-label {
+            color: var(--text-muted);
+        }
+
+        body.light-mode .model-option input:checked+.model-label {
+            color: white;
+        }
+
+        body.light-mode .drop-zone {
+            background: rgba(15, 23, 42, 0.02);
+            border-color: rgba(15, 23, 42, 0.1);
+        }
+
+        body.light-mode .loader-overlay {
+            background: rgba(248, 250, 252, 0.9);
+        }
+
+        body.light-mode footer {
+            background: rgba(241, 245, 249, 0.5);
+        }
+
+        .theme-toggle {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-left: 0.5rem;
+        }
+
+        .theme-toggle:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        .logo {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 100% 100%, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 800;
+            font-size: 1.5rem;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .logo svg {
+            width: 36px;
+            height: 36px;
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.5));
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav-item {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.938rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            color: var(--primary);
+        }
+
+        .badge {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 0.35rem 0.85rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+            width: 100%;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Feature Cards */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 4rem;
+        }
+
+        .feature-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.25rem;
+            padding: 1.5rem;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--primary);
+        }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(14, 165, 233, 0.1);
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.125rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        /* Upload Container */
+        .upload-wrapper {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem;
+            padding: 3rem;
+            max-width: 900px;
+            margin: 0 auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .model-selector {
+            display: flex;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 0.5rem;
+            border-radius: 1rem;
+            margin-bottom: 2.5rem;
+            gap: 0.5rem;
+        }
+
+        .model-option {
+            flex: 1;
+            position: relative;
+        }
+
+        .model-option input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .model-label {
+            display: block;
+            padding: 0.75rem 1rem;
+            text-align: center;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.938rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .model-option input:checked+.model-label {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 4rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            background: rgba(15, 23, 42, 0.2);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(14, 165, 233, 0.05);
+            box-shadow: inset 0 0 20px rgba(14, 165, 233, 0.1);
+        }
+
+        .upload-icon {
+            width: 80px;
+            height: 80px;
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .drop-zone:hover .upload-icon {
+            color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 1rem 2.5rem;
+            border-radius: 0.75rem;
+            font-weight: 700;
+            font-size: 1.125rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-top: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgba(14, 165, 233, 0.3);
+        }
+
+        .btn:hover {
+            transform: scale(1.02) translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(14, 165, 233, 0.4);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: var(--surface-hover);
+            border: 1px solid var(--glass-border);
+            margin-left: 1rem;
+        }
+
+        /* Results Section */
+        .results-section {
+            margin-top: 5rem;
+            display: none;
+            animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.320, 1);
+        }
+
+        .results-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .diagnosis-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            position: sticky;
+            top: 6rem;
+        }
+
+        .status-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .status-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+        }
+
+        .status-healthy .status-icon {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .status-danger .status-icon {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .diagnosis-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+
+        .confidence-meter {
+            margin: 2rem 0;
+        }
+
+        .meter-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.75rem 0;
+        }
+
+        .meter-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1.5s cubic-bezier(1, 0, 0, 1);
+        }
+
+        .insight-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .viz-card {
+            background: var(--surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            overflow: hidden;
+        }
+
+        .viz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .viz-header h3 {
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .viz-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .viz-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .image-box {
+            position: relative;
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            aspect-ratio: 1;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+        }
+
+        .image-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .label-tag {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            padding: 0.4rem 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* AI Features Sidebar/Callout */
+        .ai-explain-text {
+            background: rgba(14, 165, 233, 0.05);
+            border-left: 4px solid var(--primary);
+            padding: 1.25rem;
+            border-radius: 0 1rem 1rem 0;
+            margin-top: 1.5rem;
+            font-size: 0.938rem;
+            line-height: 1.6;
+            color: var(--text-muted);
+        }
+
+        .ai-explain-text strong {
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Loading Overlay */
+        .loader-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .scanner {
+            width: 250px;
+            height: 250px;
+            background: url('') no-repeat center center;
+            background-size: contain;
+            position: relative;
+            border: 2px solid var(--glass-border);
+            border-radius: 1rem;
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .scanner::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0;
+            }
+
+            50% {
+                top: 100%;
+            }
+
+            100% {
+                top: 0;
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 6rem;
+            padding: 4rem 2rem;
+            background: rgba(2, 6, 23, 0.5);
+            border-top: 1px solid var(--border);
+            text-align: center;
+        }
+
+        .footer-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .footer-text {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            max-width: 500px;
+            margin: 0 auto 2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .results-container {
+                grid-template-columns: 1fr;
+            }
+
+            .diagnosis-card {
+                position: static;
+                margin-bottom: 2rem;
+            }
+
+            .viz-content {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.5rem;
+                padding: 0 1rem;
+            }
+
+            .hero p {
+                font-size: 1.125rem;
+                padding: 0 1rem;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .upload-wrapper {
+                padding: 2rem 1.5rem;
+            }
+
+            header {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .viz-content {
+                grid-template-columns: 1fr;
+            }
+
+            .model-selector {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .hero h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            color: var(--text-main);
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 0.5rem;
+        }
+        .markdown-body p { margin-bottom: 1rem; }
+        .markdown-body ul, .markdown-body ol { margin-bottom: 1.5rem; padding-left: 2rem; }
+        .markdown-body li { margin-bottom: 0.5rem; }
+        .markdown-body code { background: rgba(0,0,0,0.3); padding: 0.2rem 0.4rem; border-radius: 0.3rem; font-family: monospace; }
+        .markdown-body pre { background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 1.5rem; }
+        .markdown-body pre code { background: transparent; padding: 0; }
+        .markdown-body table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
+        .markdown-body th, .markdown-body td { border: 1px solid var(--glass-border); padding: 0.75rem; text-align: left; }
+        .markdown-body th { background: rgba(255,255,255,0.05); color: var(--text-main); }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+
+<body>
+
+    <header>
+        <a href="/" class="logo" style="text-decoration: none;">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            MediScan AI
+        </a>
+        <div class="header-actions">
+            <div class="nav-links">
+                <a href="#features" class="nav-item">How it works</a>
+                <a href="#research" class="nav-item">Research</a>
+                <a href="#upload-section" class="nav-item">Models</a>
+                <span class="badge">Explainable AI v2.1</span>
+            </div>
+            <button class="theme-toggle" id="theme-toggle" title="Toggle Light/Dark Mode" type="button">
+                <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h1>Expert-Level Rare Disease Detection</h1>
+            <p>Leveraging Vision Transformers and Stable Diffusion to provide diagnostic clarity through Explainable AI
+                (XAI).</p>
+        </div>
+
+        <div class="features-grid" id="features">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                        </path>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                </div>
+                <h3>Vision Transformer</h3>
+                <p>Advanced ViT backbone for high-precision feature extraction from medical imagery.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path
+                            d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z">
+                        </path>
+                    </svg>
+                </div>
+                <h3>Explainable AI (XAI)</h3>
+                <p>Grad-CAM++ heatmaps reveal the exact regions driving the AI's diagnostic decisions.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    </svg>
+                </div>
+                <h3>Dual Architecture</h3>
+                <p>Cross-validate results between Vision Transformer and ResNet backbone for maximum reliability.</p>
+            </div>
+        </div>
+
+        <div class="upload-wrapper" id="upload-section">
+            <form id="upload-form">
+                <div class="model-selector">
+                    <div class="model-option">
+                        <input type="radio" name="model_type" id="model-vit" value="vit" checked>
+                        <label for="model-vit" class="model-label">Vision Transformer (ViT-Base)</label>
+                    </div>
+                    <div class="model-option">
+                        <input type="radio" name="model_type" id="model-resnet" value="resnet">
+                        <label for="model-resnet" class="model-label">ResNet-18 Baseline</label>
+                    </div>
+                </div>
+
+                <div class="drop-zone" id="drop-zone">
+                    <input type="file" id="file-input" accept="image/png, image/jpeg, image/jpg" hidden>
+                    <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <h2>Upload Chest X-ray</h2>
+                    <p style="color: var(--text-muted); margin-top: 0.5rem;">Drop images here or click to browse</p>
+                </div>
+
+                <div id="preview-container" style="display: none; margin-top: 2rem; text-align: center;">
+                    <div class="image-box" style="width: 200px; margin: 0 auto; height: 200px;">
+                        <img id="file-preview" src="">
+                    </div>
+                    <p id="filename-display" style="margin-top: 1rem; color: var(--text-muted); font-size: 0.875rem;">
+                    </p>
+                    <div style="display: flex; justify-content: center; gap: 1rem;">
+                        <button type="submit" class="btn" id="analyze-btn">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            Start Analysis
+                        </button>
+                        <button type="button" class="btn btn-secondary" id="reset-btn">Reset</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="results-section" id="results-section">
+            <h2 style="font-size: 2rem; margin-bottom: 2rem;">Diagnostic Dashboard</h2>
+
+            <div class="results-container">
+                <!-- Sidebar Diagnosis -->
+                <div class="diagnosis-card" id="diagnosis-card">
+                    <div class="status-header">
+                        <div class="status-icon">
+                            <svg id="res-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                stroke-linecap="round" stroke-linejoin="round"></svg>
+                        </div>
+                        <p
+                            style="color: var(--text-muted); font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.1em;">
+                            Final Assessment</p>
+                        <h3 class="diagnosis-title" id="diagnosis-text">--</h3>
+                    </div>
+
+                    <div class="confidence-meter">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+                            <span style="font-size: 0.875rem; color: var(--text-muted);">Model Confidence</span>
+                            <span id="conf-val"
+                                style="font-size: 1.5rem; font-weight: 800; color: var(--text-main);">0%</span>
+                        </div>
+                        <div class="meter-bar">
+                            <div class="meter-fill" id="meter-fill" style="width: 0%;"></div>
+                        </div>
+                        <div id="conf-level-tag" style="text-align: right; font-size: 0.75rem; font-weight: 700;">LEVEL:
+                            --</div>
+                    </div>
+
+                    <div style="background: rgba(15, 23, 42, 0.4); border-radius: 1rem; padding: 1rem;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span style="color: var(--text-muted); font-size: 0.75rem;">Selected Model:</span>
+                            <span id="model-used-text" style="font-size: 0.75rem; font-weight: 600;">--</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: var(--text-muted); font-size: 0.75rem;">Processing Time:</span>
+                            <span style="font-size: 0.75rem; font-weight: 600;">~1.2s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Analysis Area -->
+                <div class="insight-grid">
+                    <div class="viz-card">
+                        <div class="viz-header">
+                            <h3>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+                                    <circle cx="9" cy="9" r="2"></circle>
+                                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                                </svg>
+                                Image Interpretability Insights
+                            </h3>
+                            <span class="badge"
+                                style="background: var(--surface-hover); border: 1px solid var(--glass-border);">AI
+                                INTERPRETATION</span>
+                        </div>
+
+                        <div class="viz-content">
+                            <div class="image-box">
+                                <img id="res-original" src="" alt="Original X-ray">
+                                <div class="label-tag">ORIGINAL SCAN</div>
+                            </div>
+                            <div class="image-box">
+                                <img id="res-heatmap" src="" alt="AI Explanation Heatmap">
+                                <div class="label-tag">XAI HEATMAP</div>
+                            </div>
+                        </div>
+
+                        <div class="ai-explain-text">
+                            <strong>Interpreting the Results</strong>
+                            <p>Our Explainable AI (XAI) engine uses Grad-CAM++ to highlight the regions of interest that
+                                most influenced the model's decision. Bright regions indicate features contributing to
+                                the diagnosis.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <section id="research" style="margin-top: 6rem;">
+            <div class="viz-card" style="max-width: 900px; margin: 0 auto; background: var(--glass-bg);">
+                <div style="display: flex; align-items: flex-start; gap: 1.5rem;">
+                    <div class="feature-icon" style="flex-shrink: 0; width: 60px; height: 60px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 style="font-family: 'Outfit'; margin-bottom: 1rem;">Research & Methodology</h2>
+                        <p style="color: var(--text-muted); line-height: 1.7; margin-bottom: 1.5rem;">
+                            This diagnostic prototype is the result of intensive research into Rare Disease Detection
+                            using
+                            hybrid AI architectures. Our approach combines the global context awareness of
+                            <strong>Vision Transformers (ViT)</strong>
+                            with the robust feature extraction of <strong>ResNet-18</strong>.
+                        </p>
+                        <div
+                            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                            <div
+                                style="background: rgba(15, 23, 42, 0.3); padding: 1rem; border-radius: 1rem; border: 1px solid var(--border);">
+                                <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Synthetic
+                                    Data</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-muted);">Leveraging Stable Diffusion to
+                                    augment rare disease datasets, overcoming data scarcity.</p>
+                            </div>
+                            <div
+                                style="background: rgba(15, 23, 42, 0.3); padding: 1rem; border-radius: 1rem; border: 1px solid var(--border);">
+                                <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--secondary);">Model
+                                    Interpretability</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-muted);">Implementing Grad-CAM++ to
+                                    ensure clinicians can verify AI decisions visually.</p>
+                            </div>
+                        </div>
+                        <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(14, 165, 233, 0.05); border: 1px solid var(--primary); border-radius: 1rem;">
+                            <h3 style="font-family: 'Outfit'; margin-bottom: 1rem; font-size: 1.2rem;">System Control Panel</h3>
+                            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                                <button type="button" class="btn" id="train-btn" style="padding: 0.75rem 1.5rem; font-size: 1rem;">Run Training Pipeline</button>
+                                <button type="button" class="btn btn-secondary" id="report-btn" style="padding: 0.75rem 1.5rem; font-size: 1rem;">Generate Report</button>
+                                <button type="button" class="btn btn-secondary" id="view-report-btn" style="padding: 0.75rem 1.5rem; font-size: 1rem;">View Report</button>
+                                <button type="button" class="btn btn-secondary" id="metrics-btn" style="padding: 0.75rem 1.5rem; font-size: 1rem;">View Metrics</button>
+                            </div>
+                            <p id="control-status" style="margin-top: 1rem; color: var(--success); font-size: 0.9rem; font-weight: 500;"></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="report-container" style="display: none; max-width: 900px; margin: 2rem auto 0; background: var(--surface); border: 1px solid var(--glass-border); border-radius: 1.5rem; padding: 2rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Research Report</h3>
+                <div id="report-content" class="markdown-body" style="color: var(--text-muted); line-height: 1.7; overflow-x: auto;">
+                    <!-- Markdown content will be rendered here -->
+                </div>
+            </div>
+
+            <div id="metrics-container" style="display: none; max-width: 900px; margin: 2rem auto 0; background: var(--surface); border: 1px solid var(--glass-border); border-radius: 1.5rem; padding: 2rem;">
+                <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem;">Model Performance Metrics</h3>
+                <div id="metrics-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem;">
+                    <!-- Metrics images will be inserted here -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div class="loader-overlay" id="loader">
+        <div class="scanner" id="scanner-preview"></div>
+        <h2 class="pulse">Running Diagnostic Pipeline</h2>
+        <p style="color: var(--text-muted); margin-top: 0.5rem; max-width: 300px;">Analyzing pulmonary patterns &
+            calculating feature distributions...</p>
+    </div>
+
+    <footer>
+        <div class="footer-logo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+            MediScan AI
+        </div>
+        <p class="footer-text">A state-of-the-art medical screening prototype developed with Explainable AI at its core.
+            Bringing transparency to deep learning.</p>
+        <p style="font-size: 0.75rem; color: var(--text-muted);">&copy; 2026 Rare Disease Detection Research. All Rights
+            Reserved.</p>
+    </footer>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const themeIcon = document.getElementById('theme-icon');
+        const body = document.body;
+
+        // Theme Management
+        function setTheme(isLight) {
+            if (isLight) {
+                body.classList.add('light-mode');
+                themeIcon.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.remove('light-mode');
+                themeIcon.innerHTML = `<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>`;
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Initialize theme
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            setTheme(true);
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isLight = !body.classList.contains('light-mode');
+            setTheme(isLight);
+        });
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadForm = document.getElementById('upload-form');
+        const previewContainer = document.getElementById('preview-container');
+        const filePreview = document.getElementById('file-preview');
+        const filenameDisplay = document.getElementById('filename-display');
+        const resultsSection = document.getElementById('results-section');
+        const loader = document.getElementById('loader');
+        const resetBtn = document.getElementById('reset-btn');
+        const scannerPreview = document.getElementById('scanner-preview');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        ['dragover', 'dragenter'].forEach(evt => {
+            dropZone.addEventListener(evt, (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+        });
+
+        ['dragleave', 'dragend', 'drop'].forEach(evt => {
+            dropZone.addEventListener(evt, () => {
+                dropZone.classList.remove('dragover');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (!file.type.startsWith('image/')) {
+                    alert('Please upload a valid image file (PNG, JPG).');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    filePreview.src = e.target.result;
+                    scannerPreview.style.backgroundImage = `url(${e.target.result})`;
+                    filenameDisplay.textContent = file.name;
+                    dropZone.style.display = 'none';
+                    previewContainer.style.display = 'block';
+                    resultsSection.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        resetBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            dropZone.style.display = 'block';
+            previewContainer.style.display = 'none';
+            resultsSection.style.display = 'none';
+        });
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            loader.style.display = 'flex';
+
+            const formData = new FormData();
+            formData.append('file', file);
+            const modelType = document.querySelector('input[name="model_type"]:checked').value;
+            formData.append('model_type', modelType);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    alert('Analysis failed: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Connection error: ' + error.message);
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+
+        function displayResults(data) {
+            const diagnosisText = document.getElementById('diagnosis-text');
+            const diagnosisCard = document.getElementById('diagnosis-card');
+            const confVal = document.getElementById('conf-val');
+            const meterFill = document.getElementById('meter-fill');
+            const confLevelTag = document.getElementById('conf-level-tag');
+            const modelText = document.getElementById('model-used-text');
+            const resIcon = document.getElementById('res-icon');
+
+            diagnosisText.textContent = data.prediction;
+            modelText.textContent = data.model_name;
+
+            // Confidence Animation
+            confVal.textContent = '0%';
+            meterFill.style.width = '0%';
+
+            setTimeout(() => {
+                confVal.textContent = data.confidence + '%';
+                meterFill.style.width = data.confidence + '%';
+                meterFill.style.background = data.confidence_color;
+                confLevelTag.textContent = `LEVEL: ${data.confidence_level}`;
+                confLevelTag.style.color = data.confidence_color;
+            }, 100);
+
+            if (data.is_disease) {
+                diagnosisCard.className = 'diagnosis-card status-danger';
+                resIcon.innerHTML = '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>';
+            } else {
+                diagnosisCard.className = 'diagnosis-card status-healthy';
+                resIcon.innerHTML = '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>';
+            }
+
+            document.getElementById('res-original').src = data.original_image;
+            document.getElementById('res-heatmap').src = data.explanation_image;
+
+            resultsSection.style.display = 'block';
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Control Panel Listeners
+        const trainBtn = document.getElementById('train-btn');
+        const reportBtn = document.getElementById('report-btn');
+        const metricsBtn = document.getElementById('metrics-btn');
+        const controlStatus = document.getElementById('control-status');
+        const metricsContainer = document.getElementById('metrics-container');
+        const metricsGrid = document.getElementById('metrics-grid');
+        
+        function showStatus(msg, isError = false) {
+            controlStatus.textContent = msg;
+            controlStatus.style.color = isError ? 'var(--danger)' : 'var(--success)';
+            setTimeout(() => { controlStatus.textContent = ''; }, 5000);
+        }
+
+        trainBtn.addEventListener('click', async () => {
+            trainBtn.disabled = true;
+            try {
+                const response = await fetch('/run_training', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    showStatus(data.message);
+                } else {
+                    showStatus(data.error, true);
+                }
+            } catch (error) {
+                showStatus('Connection error: ' + error.message, true);
+            } finally {
+                trainBtn.disabled = false;
+            }
+        });
+
+        reportBtn.addEventListener('click', async () => {
+            reportBtn.disabled = true;
+            try {
+                const response = await fetch('/generate_report', { method: 'POST' });
+                const data = await response.json();
+                if (data.success) {
+                    showStatus(data.message);
+                } else {
+                    showStatus(data.error, true);
+                }
+            } catch (error) {
+                showStatus('Connection error: ' + error.message, true);
+            } finally {
+                reportBtn.disabled = false;
+            }
+        });
+
+        const viewReportBtn = document.getElementById('view-report-btn');
+        const reportContainer = document.getElementById('report-container');
+        const reportContent = document.getElementById('report-content');
+
+        viewReportBtn.addEventListener('click', async () => {
+            viewReportBtn.disabled = true;
+            try {
+                const response = await fetch('/get_report');
+                const data = await response.json();
+                
+                if (data.success) {
+                    reportContent.innerHTML = marked.parse(data.content);
+                    reportContainer.style.display = 'block';
+                    reportContainer.scrollIntoView({ behavior: 'smooth' });
+                    showStatus('Report loaded successfully');
+                } else {
+                    showStatus(data.error, true);
+                }
+            } catch (error) {
+                showStatus('Connection error: ' + error.message, true);
+            } finally {
+                viewReportBtn.disabled = false;
+            }
+        });
+
+        metricsBtn.addEventListener('click', async () => {
+             metricsBtn.disabled = true;
+             try {
+                const response = await fetch('/get_metrics');
+                const data = await response.json();
+                
+                if (data.success) {
+                    metricsGrid.innerHTML = '';
+                    if (Object.keys(data.metrics).length === 0) {
+                        metricsGrid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1 / -1;">No metrics found. Run training and evaluation first.</p>';
+                    } else {
+                        for (const [key, path] of Object.entries(data.metrics)) {
+                            const readableName = key.replace(/_/g, ' ').toUpperCase();
+                            metricsGrid.innerHTML += `
+                                <div class="image-box" style="aspect-ratio: auto; min-height: 250px;">
+                                    <img src="${path}?t=${new Date().getTime()}" alt="${readableName}" style="object-fit: contain;">
+                                    <div class="label-tag" style="background: rgba(14, 165, 233, 0.9);">${readableName}</div>
+                                </div>
+                            `;
+                        }
+                    }
+                    metricsContainer.style.display = 'block';
+                    metricsContainer.scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    showStatus(data.error, true);
+                }
+             } catch (error) {
+                 showStatus('Connection error: ' + error.message, true);
+             } finally {
+                 metricsBtn.disabled = false;
+             }
+        });
+    </script>
+</body>
+
+</html>
